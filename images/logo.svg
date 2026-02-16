@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+  <title id="title">BONSU SPACE FOUNDATION Logo</title>
+  <desc id="desc">Circular emblem with BONSU SPACE and FOUNDATION around BSF initials.</desc>
+  <defs>
+    <path id="topArc" d="M 40 120 A 80 80 0 0 1 200 120" />
+    <path id="bottomArc" d="M 40 120 A 80 80 0 0 0 200 120" />
+  </defs>
+  <rect width="240" height="240" fill="#f5f5f5" />
+  <circle cx="120" cy="120" r="105" fill="none" stroke="#24392f" stroke-width="2.2" />
+  <circle cx="120" cy="120" r="70" fill="none" stroke="#24392f" stroke-width="1.4" />
+  <line x1="12" y1="120" x2="56" y2="120" stroke="#24392f" stroke-width="1.6" stroke-dasharray="6 4" />
+  <line x1="184" y1="120" x2="228" y2="120" stroke="#24392f" stroke-width="1.6" stroke-dasharray="2 4" />
+  <text fill="#24392f" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2" text-transform="uppercase">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">BONSU SPACE</textPath>
+  </text>
+  <text fill="#24392f" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2" text-transform="uppercase">
+    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">FOUNDATION</textPath>
+  </text>
+  <text x="120" y="138" text-anchor="middle" fill="#24392f" font-family="Arial, sans-serif" font-size="42" letter-spacing="6">BSF</text>
+</svg>

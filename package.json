@@ -1,0 +1,10 @@
+{
+  "name": "bonsu-space-foundation-site",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "set NODE_ENV=development&& set PORT=5501&& node server.js",
+    "start": "node server.js",
+    "dev:static": "node dev-server.js"
+  }
+}

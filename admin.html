@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Messages | BONSU SPACE FOUNDATION</title>
+  <meta name="description" content="Admin dashboard for contact form submissions." />
+  <link rel="icon" type="image/png" href="images/logo.png" />
+  <style>
+    :root {
+      --bg: #091626;
+      --panel: rgba(12, 30, 50, 0.92);
+      --text: #ecf4ff;
+      --muted: #b9c9de;
+      --line: rgba(180, 208, 240, 0.24);
+      --primary: #26d0ce;
+      --danger: #ffb46a;
+      --ok: #8af5b6;
+      --warn: #ffcf8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(4, 12, 22, 0.78), rgba(4, 12, 22, 0.78)),
+        url('images/background.jpg');
+      background-size: cover;
+      background-position: center;
+      padding: 24px;
+    }
+    .wrap { width: min(1240px, 96vw); margin: 0 auto; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    h1 { margin: 0; font-size: 1.8rem; }
+    p { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="password"], input[type="search"], select {
+      min-width: 200px;
+      border: 1px solid var(--line);
+      background: rgba(8, 20, 36, 0.9);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    button, .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 9px 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), #1a84ff);
+      color: #00101b;
+    }
+    .btn.alt {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .btn.warn { background: rgba(255, 180, 106, 0.2); color: var(--warn); border: 1px solid rgba(255, 180, 106, 0.45); }
+    .btn.danger { background: rgba(255, 120, 120, 0.14); color: #ffd4d4; border: 1px solid rgba(255, 120, 120, 0.45); }
+    .status {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .status.error { color: var(--danger); }
+    .kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+    .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: rgba(255,255,255,0.02); font-size: 0.92rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 8px;
+    }
+    th { color: #dff0ff; font-weight: 700; }
+    code { background: rgba(255, 255, 255, 0.06); padding: 2px 6px; border-radius: 6px; }
+    .mono { font-family: Consolas, "Courier New", monospace; }
+    .pagination { margin-top: 12px; display: flex; align-items: center; gap: 10px; }
+    .small { font-size: 0.86rem; color: var(--muted); }
+    .actions-cell button { display: block; margin-bottom: 6px; }
+    .tag-read { color: var(--ok); }
+    .tag-unread { color: var(--warn); }
+    .hidden { display: none; }
+    @media (max-width: 900px) {
+      th:nth-child(2), td:nth-child(2),
+      th:nth-child(8), td:nth-child(8) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Admin Messages</h1>
+    <p>Sign in with your <code>ADMIN_KEY</code>. Session auto-logs out after 15 minutes of inactivity.</p>
+
+    <section class="card">
+      <div class="row">
+        <input id="adminKey" type="password" placeholder="Enter ADMIN_KEY" />
+        <button id="loginBtn" type="button">Sign In</button>
+        <button id="logoutBtn" type="button" class="btn danger">Logout</button>
+        <button id="loadBtn" type="button" class="btn alt">Load Messages</button>
+        <button id="refreshBtn" type="button" class="btn alt">Refresh</button>
+        <a id="csvBtn" class="btn alt" href="#" target="_blank" rel="noopener noreferrer">Export CSV</a>
+        <a id="jsonBackupBtn" class="btn alt" href="#" target="_blank" rel="noopener noreferrer">Backup JSON</a>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <input id="importFile" type="file" accept="application/json" />
+        <button id="importReplaceBtn" type="button" class="btn warn">Restore (Replace)</button>
+        <button id="importAppendBtn" type="button" class="btn alt">Import (Append)</button>
+      </div>
+      <div id="status" class="status">Not loaded.</div>
+      <div class="kpis">
+        <div class="kpi">Total: <strong id="totalCount">0</strong></div>
+        <div class="kpi">Unread: <strong id="unreadCount">0</strong></div>
+        <div class="kpi">Read: <strong id="readCount">0</strong></div>
+        <div class="kpi">Selected: <strong id="selectedCount">0</strong></div>
+        <div class="kpi">Session: <strong id="sessionState">Signed Out</strong></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <input id="searchInput" type="search" placeholder="Search name, email, interest, message" />
+        <select id="statusFilter">
+          <option value="all">All Status</option>
+          <option value="unread">Unread Only</option>
+          <option value="read">Read Only</option>
+        </select>
+        <select id="sortBy">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="unread-first">Unread First</option>
+          <option value="read-first">Read First</option>
+        </select>
+        <select id="pageSize">
+          <option value="10">10 / page</option>
+          <option value="20" selected>20 / page</option>
+          <option value="50">50 / page</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="selectAllBtn" type="button" class="btn alt">Select Visible</button>
+        <button id="clearSelectionBtn" type="button" class="btn alt">Clear Selection</button>
+        <button id="bulkReadBtn" type="button">Mark Selected Read</button>
+        <button id="bulkUnreadBtn" type="button" class="btn alt">Mark Selected Unread</button>
+        <button id="bulkDeleteBtn" type="button" class="btn warn">Delete Selected</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th><input id="masterCheck" type="checkbox" /></th>
+            <th>ID</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Interest</th>
+            <th>Message</th>
+            <th>IP</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="10">No messages loaded.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="pagination">
+        <button id="prevBtn" type="button" class="btn alt">Prev</button>
+        <span id="pageInfo" class="small">Page 1 / 1</span>
+        <button id="nextBtn" type="button" class="btn alt">Next</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SESSION_TTL_MS = 15 * 60 * 1000;
+    const KEY_STORE = 'bsf_admin_key';
+    const KEY_LAST_ACTIVE = 'bsf_admin_active';
+
+    const isFileMode = window.location.protocol === 'file:';
+    const isLocalHost = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+    const API_BASE = (isFileMode || isLocalHost) ? 'http://127.0.0.1:5501' : window.location.origin;
+
+    const adminKeyInput = document.getElementById('adminKey');
+    const loginBtn = document.getElementById('loginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loadBtn = document.getElementById('loadBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const csvBtn = document.getElementById('csvBtn');
+    const jsonBackupBtn = document.getElementById('jsonBackupBtn');
+    const importFile = document.getElementById('importFile');
+    const importReplaceBtn = document.getElementById('importReplaceBtn');
+    const importAppendBtn = document.getElementById('importAppendBtn');
+    const statusEl = document.getElementById('status');
+    const rowsEl = document.getElementById('rows');
+
+    const totalCountEl = document.getElementById('totalCount');
+    const unreadCountEl = document.getElementById('unreadCount');
+    const readCountEl = document.getElementById('readCount');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const sessionStateEl = document.getElementById('sessionState');
+
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const sortBy = document.getElementById('sortBy');
+    const pageSizeSelect = document.getElementById('pageSize');
+
+    const selectAllBtn = document.getElementById('selectAllBtn');
+    const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+    const bulkReadBtn = document.getElementById('bulkReadBtn');
+    const bulkUnreadBtn = document.getElementById('bulkUnreadBtn');
+    const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+    const masterCheck = document.getElementById('masterCheck');
+
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pageInfo = document.getElementById('pageInfo');
+
+    let allMessages = [];
+    let selectedIds = new Set();
+    let currentPage = 1;
+
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.className = isError ? 'status error' : 'status';
+    }
+
+    function esc(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function nowMs() {
+      return Date.now();
+    }
+
+    function setSignedInState(isIn) {
+      sessionStateEl.textContent = isIn ? 'Signed In' : 'Signed Out';
+      loginBtn.disabled = isIn;
+      logoutBtn.disabled = !isIn;
+    }
+
+    function saveSession(key) {
+      sessionStorage.setItem(KEY_STORE, key);
+      sessionStorage.setItem(KEY_LAST_ACTIVE, String(nowMs()));
+      setSignedInState(true);
+      updateExportLinks();
+    }
+
+    function clearSession() {
+      sessionStorage.removeItem(KEY_STORE);
+      sessionStorage.removeItem(KEY_LAST_ACTIVE);
+      setSignedInState(false);
+      adminKeyInput.value = '';
+      updateExportLinks();
+    }
+
+    function getStoredKey() {
+      return sessionStorage.getItem(KEY_STORE) || '';
+    }
+
+    function touchSession() {
+      if (!getStoredKey()) return;
+      sessionStorage.setItem(KEY_LAST_ACTIVE, String(nowMs()));
+    }
+
+    function ensureSession() {
+      const key = getStoredKey();
+      if (!key) return false;
+      const last = Number(sessionStorage.getItem(KEY_LAST_ACTIVE) || '0');
+      if (!last || (nowMs() - last) > SESSION_TTL_MS) {
+        clearSession();
+        setStatus('Session expired. Please sign in again.', true);
+        return false;
+      }
+      touchSession();
+      return true;
+    }
+
+    function updateExportLinks() {
+      const key = getStoredKey();
+      if (!key) {
+        csvBtn.href = '#';
+        jsonBackupBtn.href = '#';
+        return;
+      }
+      const encoded = encodeURIComponent(key);
+      csvBtn.href = `${API_BASE}/api/messages.csv?key=${encoded}`;
+      jsonBackupBtn.href = `${API_BASE}/api/messages.backup.json?key=${encoded}`;
+    }
+
+    async function apiFetch(path, opts = {}) {
+      if (!ensureSession()) {
+        throw new Error('Missing session');
+      }
+      const key = getStoredKey();
+      const headers = Object.assign({}, opts.headers || {}, { 'x-admin-key': key });
+      const resp = await fetch(API_BASE + path, Object.assign({}, opts, { headers }));
+      const contentType = resp.headers.get('content-type') || '';
+      let data = null;
+      if (contentType.includes('application/json')) {
+        data = await resp.json();
+      }
+      return { resp, data, contentType };
+    }
+
+    function applyFilters(messages) {
+      const q = searchInput.value.trim().toLowerCase();
+      const status = statusFilter.value;
+      const sort = sortBy.value;
+
+      let out = messages.filter((m) => {
+        const mRead = !!m.read;
+        if (status === 'read' && !mRead) return false;
+        if (status === 'unread' && mRead) return false;
+
+        if (!q) return true;
+        const bag = [m.name, m.email, m.interest, m.message, m.ip, m.createdAt].join(' ').toLowerCase();
+        return bag.includes(q);
+      });
+
+      out.sort((a, b) => {
+        if (sort === 'oldest') return Number(a.id) - Number(b.id);
+        if (sort === 'unread-first') {
+          if (!!a.read === !!b.read) return Number(b.id) - Number(a.id);
+          return a.read ? 1 : -1;
+        }
+        if (sort === 'read-first') {
+          if (!!a.read === !!b.read) return Number(b.id) - Number(a.id);
+          return a.read ? -1 : 1;
+        }
+        return Number(b.id) - Number(a.id);
+      });
+
+      return out;
+    }
+
+    function currentPageSlice(filtered) {
+      const size = Number(pageSizeSelect.value) || 20;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / size));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+      const start = (currentPage - 1) * size;
+      const end = start + size;
+      return {
+        pageItems: filtered.slice(start, end),
+        totalPages
+      };
+    }
+
+    function updateKPIs(filtered) {
+      totalCountEl.textContent = String(filtered.length);
+      unreadCountEl.textContent = String(filtered.filter((m) => !m.read).length);
+      readCountEl.textContent = String(filtered.filter((m) => !!m.read).length);
+      selectedCountEl.textContent = String(selectedIds.size);
+    }
+
+    function render() {
+      const filtered = applyFilters(allMessages);
+      const { pageItems, totalPages } = currentPageSlice(filtered);
+      updateKPIs(filtered);
+
+      pageInfo.textContent = `Page ${currentPage} / ${totalPages}`;
+      prevBtn.disabled = currentPage <= 1;
+      nextBtn.disabled = currentPage >= totalPages;
+
+      if (!pageItems.length) {
+        rowsEl.innerHTML = '<tr><td colspan="10">No messages found.</td></tr>';
+        masterCheck.checked = false;
+        return;
+      }
+
+      rowsEl.innerHTML = pageItems.map((m) => {
+        const checked = selectedIds.has(String(m.id)) ? 'checked' : '';
+        return `
+          <tr>
+            <td><input type="checkbox" data-action="select" data-id="${esc(m.id)}" ${checked} /></td>
+            <td class="mono">${esc(m.id)}</td>
+            <td>${esc(m.createdAt)}</td>
+            <td>${m.read ? '<span class="tag-read">Read</span>' : '<span class="tag-unread">Unread</span>'}</td>
+            <td>${esc(m.name)}</td>
+            <td>${esc(m.email)}</td>
+            <td>${esc(m.interest)}</td>
+            <td>${esc(m.message)}</td>
+            <td class="mono">${esc(m.ip)}</td>
+            <td class="actions-cell">
+              <button type="button" data-action="toggle-read" data-id="${esc(m.id)}" data-read="${m.read ? '1' : '0'}">${m.read ? 'Mark Unread' : 'Mark Read'}</button>
+              <button type="button" data-action="delete" data-id="${esc(m.id)}" class="btn warn">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const visibleIds = pageItems.map((m) => String(m.id));
+      masterCheck.checked = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
+    }
+
+    async function loadMessages() {
+      if (!ensureSession()) return;
+      setStatus('Loading messages...', false);
+      try {
+        const { resp, data, contentType } = await apiFetch('/api/messages');
+        if (!contentType.includes('application/json')) {
+          setStatus('Server returned non-JSON response. Make sure backend is running on 5501.', true);
+          return;
+        }
+        if (!resp.ok || !data.ok) {
+          if (resp.status === 401 || resp.status === 503) {
+            clearSession();
+          }
+          setStatus(data?.error || 'Failed to load messages.', true);
+          return;
+        }
+        allMessages = Array.isArray(data.messages) ? data.messages : [];
+        currentPage = 1;
+        selectedIds.clear();
+        updateExportLinks();
+        setStatus(`Loaded ${allMessages.length} messages.`, false);
+        render();
+      } catch (err) {
+        if (String(err.message || '').includes('Missing session')) return;
+        setStatus('Network error while loading messages. Start backend with npm run dev on 5501.', true);
+      }
+    }
+
+    async function updateRead(id, read) {
+      try {
+        const body = new URLSearchParams();
+        body.set('read', read ? 'true' : 'false');
+        const { resp, data, contentType } = await apiFetch(`/api/messages/${encodeURIComponent(id)}/read`, {
+          method: 'POST',
+          body
+        });
+        if (!contentType.includes('application/json')) {
+          setStatus('Non-JSON response from server. Restart backend and retry.', true);
+          return;
+        }
+        if (!resp.ok || !data.ok) {
+          if (resp.status === 401 || resp.status === 503) clearSession();
+          setStatus(data?.error || 'Failed to update message.', true);
+          return;
+        }
+        await loadMessages();
+      } catch {
+        setStatus('Network error while updating message.', true);
+      }
+    }
+
+    async function deleteMessage(id) {
+      if (!confirm('Delete this message permanently?')) return;
+      try {
+        const { resp, data, contentType } = await apiFetch(`/api/messages/${encodeURIComponent(id)}/delete`, {
+          method: 'POST'
+        });
+        if (!contentType.includes('application/json')) {
+          setStatus('Non-JSON response from server. Restart backend and retry.', true);
+          return;
+        }
+        if (!resp.ok || !data.ok) {
+          if (resp.status === 401 || resp.status === 503) clearSession();
+          setStatus(data?.error || 'Failed to delete message.', true);
+          return;
+        }
+        selectedIds.delete(String(id));
+        await loadMessages();
+      } catch {
+        setStatus('Network error while deleting message.', true);
+      }
+    }
+
+    async function bulkUpdateRead(read) {
+      const ids = Array.from(selectedIds);
+      if (!ids.length) {
+        setStatus('Select at least one message first.', true);
+        return;
+      }
+      setStatus('Applying bulk update...', false);
+      for (const id of ids) {
+        const body = new URLSearchParams();
+        body.set('read', read ? 'true' : 'false');
+        const { resp } = await apiFetch(`/api/messages/${encodeURIComponent(id)}/read`, { method: 'POST', body });
+        if (!resp.ok) {
+          setStatus('Bulk update stopped due to an API error.', true);
+          await loadMessages();
+          return;
+        }
+      }
+      await loadMessages();
+      setStatus('Bulk update completed.', false);
+    }
+
+    async function bulkDelete() {
+      const ids = Array.from(selectedIds);
+      if (!ids.length) {
+        setStatus('Select at least one message first.', true);
+        return;
+      }
+      if (!confirm(`Delete ${ids.length} selected message(s)? This cannot be undone.`)) return;
+      setStatus('Deleting selected messages...', false);
+      for (const id of ids) {
+        const { resp } = await apiFetch(`/api/messages/${encodeURIComponent(id)}/delete`, { method: 'POST' });
+        if (!resp.ok) {
+          setStatus('Bulk delete stopped due to an API error.', true);
+          await loadMessages();
+          return;
+        }
+      }
+      selectedIds.clear();
+      await loadMessages();
+      setStatus('Bulk delete completed.', false);
+    }
+
+    async function importMessages(mode) {
+      if (!ensureSession()) return;
+      const file = importFile.files && importFile.files[0];
+      if (!file) {
+        setStatus('Choose a JSON file first.', true);
+        return;
+      }
+
+      if (mode === 'replace' && !confirm('Replace all existing messages with this backup file?')) {
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const payload = Array.isArray(parsed) ? { messages: parsed } : parsed;
+
+        const { resp, data, contentType } = await apiFetch(`/api/messages/import?mode=${encodeURIComponent(mode)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!contentType.includes('application/json')) {
+          setStatus('Non-JSON response from server during import.', true);
+          return;
+        }
+
+        if (!resp.ok || !data.ok) {
+          setStatus(data?.error || 'Import failed.', true);
+          return;
+        }
+
+        setStatus(`Import completed (${mode}): ${data.imported} message(s).`, false);
+        importFile.value = '';
+        await loadMessages();
+      } catch {
+        setStatus('Import failed. Use a valid JSON backup file.', true);
+      }
+    }
+
+    function signIn() {
+      const key = adminKeyInput.value.trim();
+      if (!key) {
+        setStatus('Enter ADMIN_KEY to sign in.', true);
+        return;
+      }
+      saveSession(key);
+      setStatus('Signed in. Loading messages...', false);
+      loadMessages();
+    }
+
+    function signOut() {
+      clearSession();
+      allMessages = [];
+      selectedIds.clear();
+      rowsEl.innerHTML = '<tr><td colspan="10">Signed out.</td></tr>';
+      updateKPIs([]);
+      setStatus('Signed out successfully.', false);
+    }
+
+    function bootSession() {
+      const key = getStoredKey();
+      if (!key) {
+        setSignedInState(false);
+        return;
+      }
+      adminKeyInput.value = key;
+      if (ensureSession()) {
+        setSignedInState(true);
+        setStatus('Restored active session.', false);
+        loadMessages();
+      }
+    }
+
+    ['click', 'keydown', 'mousemove', 'touchstart'].forEach((evt) => {
+      document.addEventListener(evt, () => {
+        if (getStoredKey()) touchSession();
+      }, { passive: true });
+    });
+
+    setInterval(() => {
+      if (getStoredKey()) ensureSession();
+    }, 30 * 1000);
+
+    loginBtn.addEventListener('click', signIn);
+    logoutBtn.addEventListener('click', signOut);
+    loadBtn.addEventListener('click', loadMessages);
+    refreshBtn.addEventListener('click', loadMessages);
+
+    [searchInput, statusFilter, sortBy, pageSizeSelect].forEach((el) => {
+      el.addEventListener('input', () => {
+        currentPage = 1;
+        render();
+      });
+      el.addEventListener('change', () => {
+        currentPage = 1;
+        render();
+      });
+    });
+
+    prevBtn.addEventListener('click', () => { currentPage -= 1; render(); });
+    nextBtn.addEventListener('click', () => { currentPage += 1; render(); });
+
+    selectAllBtn.addEventListener('click', () => {
+      const filtered = applyFilters(allMessages);
+      const { pageItems } = currentPageSlice(filtered);
+      pageItems.forEach((m) => selectedIds.add(String(m.id)));
+      render();
+    });
+
+    clearSelectionBtn.addEventListener('click', () => {
+      selectedIds.clear();
+      render();
+    });
+
+    bulkReadBtn.addEventListener('click', () => bulkUpdateRead(true));
+    bulkUnreadBtn.addEventListener('click', () => bulkUpdateRead(false));
+    bulkDeleteBtn.addEventListener('click', bulkDelete);
+
+    importReplaceBtn.addEventListener('click', () => importMessages('replace'));
+    importAppendBtn.addEventListener('click', () => importMessages('append'));
+
+    masterCheck.addEventListener('change', () => {
+      const filtered = applyFilters(allMessages);
+      const { pageItems } = currentPageSlice(filtered);
+      if (masterCheck.checked) {
+        pageItems.forEach((m) => selectedIds.add(String(m.id)));
+      } else {
+        pageItems.forEach((m) => selectedIds.delete(String(m.id)));
+      }
+      render();
+    });
+
+    rowsEl.addEventListener('click', (e) => {
+      const target = e.target;
+      if (target.matches('input[data-action="select"]')) {
+        const id = target.getAttribute('data-id');
+        if (!id) return;
+        if (target.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+        render();
+        return;
+      }
+
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const id = btn.getAttribute('data-id');
+      if (!id) return;
+
+      if (action === 'toggle-read') {
+        const isRead = btn.getAttribute('data-read') === '1';
+        updateRead(id, !isRead);
+      } else if (action === 'delete') {
+        deleteMessage(id);
+      }
+    });
+
+    adminKeyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') signIn();
+    });
+
+    updateExportLinks();
+    bootSession();
+  </script>
+</body>
+</html>
